@@ -1,0 +1,6 @@
+[versions]
+iridium-gradle = "0.0.1"
+
+[plugins]
+iridium-component = { id = "iridium.component", version.ref = "iridium-gradle" }
+iridium-test = { id = "iridium.test" }
