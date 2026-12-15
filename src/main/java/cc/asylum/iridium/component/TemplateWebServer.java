@@ -1,34 +1,50 @@
 package cc.asylum.iridium.component;
 
 import cc.asylum.iridium.core.annotation.Internal;
-import cc.asylum.iridium.core.result.Result;
-import cc.asylum.iridium.core.result.Unit;
 import cc.asylum.iridium.web.router.Router;
 import cc.asylum.iridium.web.webserver.WebServer;
 
+/**
+ * Template {@link WebServer} implementation used as a starting point for new
+ * web component modules.
+ */
 @Internal
 public final class TemplateWebServer implements WebServer {
 
   private Router router;
 
+  /**
+   * Starts the server, loading the router on first use.
+   *
+   * @param port the port to listen on
+   * @param host the host to bind to
+   */
   @Override
-  public Result<Unit, Exception> start(final int port, final String host) {
-    return Result.of(() -> {
-      if (router == null) {
-        router = Router.load();
-      }
-      return Unit.INSTANCE;
-    });
-  }
-
-  @Override
-  public Result<Unit, Exception> registerRoutes() {
-    return Result.of(() -> {
+  public void start(final int port, final String host) {
+    if (router == null) {
       router = Router.load();
-      return Unit.INSTANCE;
-    });
+    }
   }
 
+  /**
+   * Reloads the router from the classpath.
+   */
+  @Override
+  public void registerRoutes() {
+    router = Router.load();
+  }
+
+  /**
+   * Sends a request to a remote Iridium server.
+   *
+   * @param baseUrl the base URL of the target server
+   * @param method the HTTP method
+   * @param path the request path
+   * @param contentType the request content type, or {@code null}
+   * @param body the request body, or {@code null}
+   * @return the response body
+   * @throws UnsupportedOperationException always, in this template
+   */
   @Override
   public byte[] exchange(
       final String baseUrl,
