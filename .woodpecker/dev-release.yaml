@@ -25,7 +25,7 @@ steps:
       - evaluate: 'SKIP_TESTS != "true"'
     commands:
       - 'VERSION="$${CI_COMMIT_BRANCH#dev/}"; case "$VERSION" in *-SNAPSHOT) ;; *) VERSION="$${VERSION}-SNAPSHOT";; esac'
-      - ./gradlew --no-daemon test -PreleaseVersion="$${VERSION}"
+      - ./gradlew --no-daemon test jacocoTestReport -PreleaseVersion="$${VERSION}"
 
   - name: sonar
     image: sonarsource/sonar-scanner-cli:12.3.0.4285_8.1.0
@@ -49,10 +49,10 @@ steps:
   - name: publish
     image: gradle:9.3.1-jdk25
     environment:
-      ORG_GRADLE_PROJECT_nexusUsername:
-        from_secret: nexus_username
-      ORG_GRADLE_PROJECT_nexusPassword:
-        from_secret: nexus_password
+      ORG_GRADLE_PROJECT_releasesUsername:
+        from_secret: releases_username
+      ORG_GRADLE_PROJECT_releasesPassword:
+        from_secret: releases_password
     commands:
       - 'VERSION="$${CI_COMMIT_BRANCH#dev/}"; case "$VERSION" in *-SNAPSHOT) ;; *) VERSION="$${VERSION}-SNAPSHOT";; esac'
       - ./gradlew --no-daemon publish -PreleaseVersion="$${VERSION}"
