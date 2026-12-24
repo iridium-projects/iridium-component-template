@@ -23,10 +23,19 @@ public interface WebServer {
 }
 ```
 
+### Framework-Provided DI Beans (`iridium-web`)
+
+- `cc.asylum.iridium.web.config.WebServerConfig` — `@ConfigurationProperties("iridium.server")`
+  record with `@Default("0.0.0.0") host`, `@Default("8080") port`, and
+  `@Default("false") offloadAll`.
+- `cc.asylum.iridium.web.webserver.WebServerLifecycle` — `@Component`
+  `ApplicationLifecycle` injected with `WebServerConfig`.
+
 `WebServer.find()` checks `BeanPool` first (falling back to `ServiceLoader` only
-when no bean is registered), so implementations can use `@Component` with
-constructor-injected `@ConfigurationProperties` (or a `@Component` `@Bean`
-factory when standalone `ServiceLoader` fallback is required).
+when no bean is registered), so implementations should use `@Component` with
+constructor-injected `WebServerConfig` (no `META-INF/services` file required; do
+**not** add a `@Component` class without a no-arg constructor to
+`META-INF/services/*`).
 
 `stop()` only stops the server and releases its resources. `StartupEvent`,
 `ShutdownEvent`, and `EventBus` draining are managed by `EventBusLifecycle`

@@ -1,17 +1,31 @@
 package cc.asylum.iridium.component;
 
 import cc.asylum.iridium.core.annotation.Internal;
+import cc.asylum.iridium.core.component.Component;
+import cc.asylum.iridium.web.config.WebServerConfig;
 import cc.asylum.iridium.web.router.Router;
 import cc.asylum.iridium.web.webserver.WebServer;
+import lombok.NonNull;
 
 /**
  * Template {@link WebServer} implementation used as a starting point for new
  * web component modules.
  */
 @Internal
+@Component
 public final class TemplateWebServer implements WebServer {
 
+  private final WebServerConfig config;
   private Router router;
+
+  /**
+   * Creates the server with injected configuration.
+   *
+   * @param config the bound web server configuration
+   */
+  public TemplateWebServer(final @NonNull WebServerConfig config) {
+    this.config = config;
+  }
 
   /**
    * Starts the server, loading the router on first use.
