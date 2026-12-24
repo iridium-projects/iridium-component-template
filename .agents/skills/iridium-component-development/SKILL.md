@@ -3,9 +3,10 @@ name: iridium-component-development
 description: >-
   Guides implementing an Iridium component that fills a mutually exclusive
   framework slot (web-server, json, xml, or websocket) using the
-  iridium.component Gradle plugin, ServiceLoader SPI contracts, and compile-time
-  codegen contributors. Use whenever implementing, configuring, or testing code
-  in this Iridium component repository.
+  iridium.component Gradle plugin, compile-time DI with @ConfigurationProperties,
+  BeanPool resolution, ServiceLoader SPI contracts, and codegen contributors.
+  Use whenever implementing, configuring, or testing code in this Iridium
+  component repository.
 ---
 
 # Iridium Component Development
@@ -22,11 +23,18 @@ default provider. Two declared providers for the same slot fail the app build.
 | `web-server` | `iridium-web-undertow` | `cc.asylum:iridium-web` | `cc.asylum.iridium.web.webserver.WebServer` |
 | `json` | `iridium-json-avaje` | `cc.asylum:iridium-serialization` | `cc.asylum.iridium.serialization.json.JsonMapper` |
 | `xml` | `iridium-xml-jackson` | `cc.asylum:iridium-serialization` | `cc.asylum.iridium.serialization.xml.XMLMapper` |
-| `websocket` | *(none)* | `cc.asylum:iridium-ws` | `cc.asylum.iridium.ws.server.WebSocketServer` |
+| `websocket` | `iridium-netty-websocket` *(opt-in via `iridium-ws`)* | `cc.asylum:iridium-ws` | `cc.asylum.iridium.ws.server.WebSocketServer`, `cc.asylum.iridium.WebSocket` |
+
+Default providers are activated dynamically by `requires=<slot>` declared in
+`META-INF/iridium/module.properties` (`iridium-web` -> `web-server`,
+`iridium-serialization` -> `json,xml`, `iridium-ws` -> `websocket`) or in
+extension/component descriptors.
 
 All components also automatically receive `iridium-platform`, `iridium-core`,
 `iridium-event`, `iridium-config`, `iridium-log` (`api`), and `iridium-codegen`
-(`compileOnly` + `annotationProcessor`).
+(`compileOnly`), plus `iridium-platform`, `iridium-codegen`, `iridium-core`,
+`iridium-event`, `iridium-config`, and the slot framework module on
+`annotationProcessor`.
 
 ## Gradle Configuration (`iridium.component`)
 
@@ -35,6 +43,7 @@ Configured in [build.gradle.kts](../../../build.gradle.kts):
 ```kotlin
 iridiumComponent {
     provides.set("web-server")              // required slot id
+    // requires.add("<slot>")               // optional extra component slots this component needs
     // mirrorProcessor.set(true)            // default: false (set true for compile-time contributors/APTs)
     // processors.add("group:artifact")     // extra APTs propagated to consuming apps (e.g. avaje-jsonb-generator)
     // runtime.set(true)                    // default: true
@@ -51,18 +60,47 @@ iridiumComponent {
   - `iridium.settings` (in [settings.gradle.kts](../../../settings.gradle.kts)) —
     `iridiumLibs` catalog and `mavenLocal()` unless `-Piridium.local=false` or `CI=true`.
 
+## DI & Configuration Guidelines
+
+- **Constructor DI + `@ConfigurationProperties`:** Annotate runtime
+  implementations with `@Component` and inject typed
+  `@ConfigurationProperties("iridium.<area>")` records (using `@Default`,
+  `@Nullable`, and compact-constructor invariants such as clamping minimums)
+  alongside any collaborator beans.
+- **No manual config lookups:** Do **not** call `ConfigLookup` or `Config.*`
+  directly in components. Do **not** write static helper methods that accept a
+  config object on every call (e.g., `Helper.resolve(arg, config)`), and do
+  **not** spam `config == null ? defaults() : config` null fallbacks — inject
+  `@Component` collaborators instead.
+- **Keep transport-agnostic logic in the framework module:** Shared config
+  records, value types, endpoint resolvers, and `ApplicationLifecycle`
+  implementations belong in the framework module (for example,
+  `WebSocketConfig`, `WebSocketTargetEndpoint`, `WebSocketEndpointResolver`, and
+  `WebSocketServerLifecycle` in `iridium-ws`). Keep this component focused
+  strictly on transport-specific code.
+- **Pure `@Component` DI vs `ServiceLoader`:** Prefer annotating component
+  implementations directly with `@Component` and a single DI constructor.
+  `WebServer.find()`, `WebSocketServer.find()`, and `WebSocket.find()` all check
+  `BeanPool` first.
+  - **Pitfall:** Never register a `@Component` class without a public no-arg
+    constructor in `META-INF/services/*` — `ServiceLoader` throws
+    `ServiceConfigurationError`. Only use a `@Component` `@Bean` factory +
+    `META-INF/services/*` when standalone `ServiceLoader` usage outside
+    `BeanPool` is explicitly required.
+
 ## Implementing Slot Contracts
 
 See [slot-contracts.md](./references/slot-contracts.md) for exact method
-signatures and `META-INF/services/` paths.
+signatures and service-file paths.
 
 - **`web-server`:** Implement `WebServer` (see
   [TemplateWebServer.java](../../../src/main/java/cc/asylum/iridium/component/TemplateWebServer.java)).
   - `stop()` is a default no-op; implementations only need to stop their HTTP
     listener and release resources. `ShutdownEvent` publication and `EventBus`
     draining are handled separately by `EventBusLifecycle`.
-  - Respect `@Blocking` and `iridium.server.offload-all` when deciding whether
-    to offload handlers off the IO thread.
+  - Respect `@Blocking` and `iridium.server.offload-all` (injected via
+    `@ConfigurationProperties`) when deciding whether to offload handlers off
+    the IO thread.
   - **Virtual-thread buffer pitfall:** Do not rely on unbounded thread-local
     direct-buffer caches (e.g., Undertow's default `DefaultByteBufferPool`
     thread-local cache leaks direct memory across ephemeral virtual threads).
@@ -71,15 +109,19 @@ signatures and `META-INF/services/` paths.
   generates adapters or targets at compile time, implement
   `SerializationContributor`, set `mirrorProcessor.set(true)`, and add any
   external generator APT via `processors.add(...)`.
-- **`websocket`:** Implement `WebSocketServer`.
+- **`websocket`:** Implement `WebSocketServer` and `WebSocket` as `@Component`
+  beans injecting `WebSocketConfig` (and `WebSocketEndpointResolver` on the
+  client).
 
 ## Service Registration & Invariants
 
-- Register SPI implementations using `@ServiceProvider`
-  (`cc.asylum.iridium.codegen.ServiceProvider` — **NOT** `@Service`; do not
-  place classes under `cc.asylum.iridium.codegen.*`) or via
-  `src/main/resources/META-INF/services/<contract>`.
-- Keep the `ServiceLoader` contract interface name unchanged.
+- Prefer `@Component` + `BeanPool` resolution for runtime slot implementations.
+  Use `@ServiceProvider` (`cc.asylum.iridium.codegen.ServiceProvider` — **NOT**
+  `@Service`; do not place classes under `cc.asylum.iridium.codegen.*`) or
+  `src/main/resources/META-INF/services/<contract>` for true `ServiceLoader`
+  SPIs (contributors, processors, or explicit standalone fallbacks with a public
+  no-arg constructor).
+- Keep contract interface names unchanged.
 - **`@Internal` visibility fence:** Any class referencing `@Internal` framework
   types (such as `Router` or `WebRegistrar`) **must** live under package
   `cc.asylum.iridium.*`.

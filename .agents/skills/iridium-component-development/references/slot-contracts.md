@@ -23,6 +23,11 @@ public interface WebServer {
 }
 ```
 
+`WebServer.find()` checks `BeanPool` first (falling back to `ServiceLoader` only
+when no bean is registered), so implementations can use `@Component` with
+constructor-injected `@ConfigurationProperties` (or a `@Component` `@Bean`
+factory when standalone `ServiceLoader` fallback is required).
+
 `stop()` only stops the server and releases its resources. `StartupEvent`,
 `ShutdownEvent`, and `EventBus` draining are managed by `EventBusLifecycle`
 via `cc.asylum.iridium.core.lifecycle.ApplicationLifecycle`; hot reload is
@@ -70,9 +75,10 @@ public interface SerializationContributor {
 }
 ```
 
-## `websocket` — `cc.asylum.iridium.ws.server.WebSocketServer`
+## `websocket` — `WebSocketServer` & `WebSocket`
 
-Service file: `META-INF/services/cc.asylum.iridium.ws.server.WebSocketServer`
+Server contract: `cc.asylum.iridium.ws.server.WebSocketServer`
+Client contract: `cc.asylum.iridium.WebSocket`
 
 ```java
 public interface WebSocketServer {
@@ -84,9 +90,40 @@ public interface WebSocketServer {
 
   void stop();
 
+  static Optional<WebSocketServer> find() { ... }
   static WebSocketServer load() { ... }
 }
+
+public interface WebSocket {
+  WebSocketSession connect(String url) throws Exception;
+
+  default WebSocketSession connect() throws Exception {
+    return connect(null);
+  }
+
+  static Optional<WebSocket> find() { ... }
+  static WebSocket load() { ... }
+}
 ```
+
+### Framework-Provided DI Beans (`iridium-ws`)
+
+- `cc.asylum.iridium.config.WebSocketConfig` — `@ConfigurationProperties("iridium.ws")`
+  record with `@Default("0.0.0.0") host`, `@Default("8081") port`,
+  `@Default("65536") maxFrameSize` (clamped `>= 1024` in compact constructor),
+  and `@Nullable @Value("${iridium.ws.client.url}") clientUrl`.
+- `cc.asylum.iridium.ws.client.WebSocketTargetEndpoint` — transport-agnostic
+  record `(URI uri, String host, int port, String path, boolean secure)`.
+- `cc.asylum.iridium.ws.client.WebSocketEndpointResolver` — `@Component`
+  injected with `WebSocketConfig`, exposing `resolve(String url)`.
+- `cc.asylum.iridium.ws.server.WebSocketServerLifecycle` — `@Component`
+  `ApplicationLifecycle` injected with `WebSocketConfig`.
+
+Annotate server and client implementations directly with `@Component` and
+constructor-inject `WebSocketConfig` (and `WebSocketEndpointResolver` on the
+client). Both `WebSocketServer.find()` and `WebSocket.find()` check `BeanPool`
+first, so no `META-INF/services/*` files are needed — and do **not** add a
+`@Component` class without a no-arg constructor to `META-INF/services/*`.
 
 ## `@ServiceProvider` (`cc.asylum.iridium.codegen.ServiceProvider`)
 
