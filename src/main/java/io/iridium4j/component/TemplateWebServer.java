@@ -1,10 +1,10 @@
-package cc.asylum.iridium.component;
+package io.iridium4j.component;
 
-import cc.asylum.iridium.core.annotation.Internal;
-import cc.asylum.iridium.core.component.Component;
-import cc.asylum.iridium.web.config.WebServerConfig;
-import cc.asylum.iridium.web.router.Router;
-import cc.asylum.iridium.web.webserver.WebServer;
+import io.iridium4j.core.annotation.Internal;
+import io.iridium4j.core.component.Component;
+import io.iridium4j.web.config.WebServerConfig;
+import io.iridium4j.web.router.Router;
+import io.iridium4j.web.webserver.WebServer;
 import lombok.NonNull;
 
 /**

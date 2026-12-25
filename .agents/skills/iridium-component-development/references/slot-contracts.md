@@ -3,9 +3,9 @@
 Exact SPI contracts and service-file paths for Iridium component slots
 (framework version `27.0.0`).
 
-## `web-server` — `cc.asylum.iridium.web.webserver.WebServer`
+## `web-server` — `io.iridium4j.web.webserver.WebServer`
 
-Service file: `META-INF/services/cc.asylum.iridium.web.webserver.WebServer`
+Service file: `META-INF/services/io.iridium4j.web.webserver.WebServer`
 
 ```java
 public interface WebServer {
@@ -25,10 +25,10 @@ public interface WebServer {
 
 ### Framework-Provided DI Beans (`iridium-web`)
 
-- `cc.asylum.iridium.web.config.WebServerConfig` — `@ConfigurationProperties("iridium.server")`
+- `io.iridium4j.web.config.WebServerConfig` — `@ConfigurationProperties("iridium.server")`
   record with `@Default("0.0.0.0") host`, `@Default("8080") port`, and
   `@Default("false") offloadAll`.
-- `cc.asylum.iridium.web.webserver.WebServerLifecycle` — `@Component`
+- `io.iridium4j.web.webserver.WebServerLifecycle` — `@Component`
   `ApplicationLifecycle` injected with `WebServerConfig`.
 
 `WebServer.find()` checks `BeanPool` first (falling back to `ServiceLoader` only
@@ -39,17 +39,17 @@ constructor-injected `WebServerConfig` (no `META-INF/services` file required; do
 
 `stop()` only stops the server and releases its resources. `StartupEvent`,
 `ShutdownEvent`, and `EventBus` draining are managed by `EventBusLifecycle`
-via `cc.asylum.iridium.core.lifecycle.ApplicationLifecycle`; hot reload is
-coordinated by `cc.asylum.iridium.Iridium#reload()`.
+via `io.iridium4j.core.lifecycle.ApplicationLifecycle`; hot reload is
+coordinated by `io.iridium4j.Iridium#reload()`.
 
 ## `json` / `xml` — `JsonMapper` & `XMLMapper`
 
 Service files:
-- `META-INF/services/cc.asylum.iridium.serialization.json.JsonMapper`
-- `META-INF/services/cc.asylum.iridium.serialization.xml.XMLMapper`
+- `META-INF/services/io.iridium4j.serialization.json.JsonMapper`
+- `META-INF/services/io.iridium4j.serialization.xml.XMLMapper`
 
 Both interfaces are annotated `@Component` and extend
-`cc.asylum.iridium.serialization.ObjectMapper` (with default `format()`
+`io.iridium4j.serialization.ObjectMapper` (with default `format()`
 returning `Serializable.Format.JSON` or `Serializable.Format.XML`):
 
 ```java
@@ -73,7 +73,7 @@ public interface ObjectMapper {
 
 ### Optional Compile-Time Contributor (`SerializationContributor`)
 
-Service file: `META-INF/services/cc.asylum.iridium.serialization.codegen.SerializationContributor`
+Service file: `META-INF/services/io.iridium4j.serialization.codegen.SerializationContributor`
 (requires `mirrorProcessor.set(true)` in `iridiumComponent { }`).
 
 ```java
@@ -86,8 +86,8 @@ public interface SerializationContributor {
 
 ## `websocket` — `WebSocketServer` & `WebSocket`
 
-Server contract: `cc.asylum.iridium.ws.server.WebSocketServer`
-Client contract: `cc.asylum.iridium.WebSocket`
+Server contract: `io.iridium4j.ws.server.WebSocketServer`
+Client contract: `io.iridium4j.WebSocket`
 
 ```java
 public interface WebSocketServer {
@@ -117,15 +117,15 @@ public interface WebSocket {
 
 ### Framework-Provided DI Beans (`iridium-ws`)
 
-- `cc.asylum.iridium.config.WebSocketConfig` — `@ConfigurationProperties("iridium.ws")`
+- `io.iridium4j.config.WebSocketConfig` — `@ConfigurationProperties("iridium.ws")`
   record with `@Default("0.0.0.0") host`, `@Default("8081") port`,
   `@Default("65536") maxFrameSize` (clamped `>= 1024` in compact constructor),
   and `@Nullable @Value("${iridium.ws.client.url}") clientUrl`.
-- `cc.asylum.iridium.ws.client.WebSocketTargetEndpoint` — transport-agnostic
+- `io.iridium4j.ws.client.WebSocketTargetEndpoint` — transport-agnostic
   record `(URI uri, String host, int port, String path, boolean secure)`.
-- `cc.asylum.iridium.ws.client.WebSocketEndpointResolver` — `@Component`
+- `io.iridium4j.ws.client.WebSocketEndpointResolver` — `@Component`
   injected with `WebSocketConfig`, exposing `resolve(String url)`.
-- `cc.asylum.iridium.ws.server.WebSocketServerLifecycle` — `@Component`
+- `io.iridium4j.ws.server.WebSocketServerLifecycle` — `@Component`
   `ApplicationLifecycle` injected with `WebSocketConfig`.
 
 Annotate server and client implementations directly with `@Component` and
@@ -134,11 +134,11 @@ client). Both `WebSocketServer.find()` and `WebSocket.find()` check `BeanPool`
 first, so no `META-INF/services/*` files are needed — and do **not** add a
 `@Component` class without a no-arg constructor to `META-INF/services/*`.
 
-## `@ServiceProvider` (`cc.asylum.iridium.codegen.ServiceProvider`)
+## `@ServiceProvider` (`io.iridium4j.codegen.ServiceProvider`)
 
 Use `@ServiceProvider` (NOT `@Service`) to auto-generate `META-INF/services/*`
 and incremental processor metadata (`ServiceProcessor` skips classes under
-`cc.asylum.iridium.codegen.*`):
+`io.iridium4j.codegen.*`):
 
 - `value()` (default `{}`): explicit contract classes; empty infers from hierarchy.
 - `before()` / `after()` (default `{}`): ordering hints for `BeanContributor`s.

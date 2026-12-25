@@ -4,7 +4,7 @@ Template for an Iridium component. Copy this repository, rename the project, the
 
 ```kotlin
 plugins {
-    id("iridium.component")
+    id("io.iridium4j.component")
 }
 
 iridiumComponent {
@@ -16,7 +16,7 @@ Slots: `web-server`, `json`. Declaring this module in an app replaces the defaul
 
 ```kotlin
 dependencies {
-    implementation("cc.asylum:iridium-component-template")
+    implementation("io.iridium4j:iridium-component-template")
 }
 ```
 

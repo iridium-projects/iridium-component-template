@@ -3,7 +3,7 @@ name: iridium-component-development
 description: >-
   Guides implementing an Iridium component that fills a mutually exclusive
   framework slot (web-server, json, xml, or websocket) using the
-  iridium.component Gradle plugin, compile-time DI with @ConfigurationProperties,
+  io.iridium4j.component Gradle plugin, compile-time DI with @ConfigurationProperties,
   BeanPool resolution, ServiceLoader SPI contracts, and codegen contributors.
   Use whenever implementing, configuring, or testing code in this Iridium
   component repository.
@@ -12,7 +12,7 @@ description: >-
 # Iridium Component Development
 
 An Iridium **component** fills **one** mutually exclusive framework slot. When
-an application depends on this module, the `cc.asylum.iridium` app plugin reads
+an application depends on this module, the `io.iridium4j` app plugin reads
 `META-INF/iridium/component.properties` at compile time and replaces the slot's
 default provider. Two declared providers for the same slot fail the app build.
 
@@ -20,10 +20,10 @@ default provider. Two declared providers for the same slot fail the app build.
 
 | Slot | Default Provider | Auto-Wired Framework Module | Contract SPI |
 | --- | --- | --- | --- |
-| `web-server` | `iridium-web-undertow` | `cc.asylum:iridium-web` | `cc.asylum.iridium.web.webserver.WebServer` |
-| `json` | `iridium-json-avaje` | `cc.asylum:iridium-serialization` | `cc.asylum.iridium.serialization.json.JsonMapper` |
-| `xml` | `iridium-xml-jackson` | `cc.asylum:iridium-serialization` | `cc.asylum.iridium.serialization.xml.XMLMapper` |
-| `websocket` | `iridium-netty-websocket` *(opt-in via `iridium-ws`)* | `cc.asylum:iridium-ws` | `cc.asylum.iridium.ws.server.WebSocketServer`, `cc.asylum.iridium.WebSocket` |
+| `web-server` | `iridium-web-undertow` | `io.iridium4j:iridium-web` | `io.iridium4j.web.webserver.WebServer` |
+| `json` | `iridium-json-avaje` | `io.iridium4j:iridium-serialization` | `io.iridium4j.serialization.json.JsonMapper` |
+| `xml` | `iridium-xml-jackson` | `io.iridium4j:iridium-serialization` | `io.iridium4j.serialization.xml.XMLMapper` |
+| `websocket` | `iridium-netty-websocket` *(opt-in via `iridium-ws`)* | `io.iridium4j:iridium-ws` | `io.iridium4j.ws.server.WebSocketServer`, `io.iridium4j.WebSocket` |
 
 Default providers are activated dynamically by `requires=<slot>` declared in
 `META-INF/iridium/module.properties` (`iridium-web` -> `web-server`,
@@ -36,7 +36,7 @@ All components also automatically receive `iridium-platform`, `iridium-core`,
 `iridium-event`, `iridium-config`, and the slot framework module on
 `annotationProcessor`.
 
-## Gradle Configuration (`iridium.component`)
+## Gradle Configuration (`io.iridium4j.component`)
 
 Configured in [build.gradle.kts](../../../build.gradle.kts):
 
@@ -54,7 +54,7 @@ iridiumComponent {
   `generateIridiumDescriptor` writes it into `build/generated/iridium-descriptor`.
 - Convention plugins:
   - `iridium.java` — Java 25 toolchain, UTF-8, `-parameters`, Lombok.
-  - `iridium.publish` — group `cc.asylum`, `-PreleaseVersion`, `sourcesJar`,
+  - `iridium.publish` — group `io.iridium4j`, `-PreleaseVersion`, `sourcesJar`,
     `pushLocal` alias for `publishToMavenLocal`.
   - `iridium.test` — JUnit Jupiter, Mockito, JaCoCo XML reports, root `covered`.
   - `iridium.settings` (in [settings.gradle.kts](../../../settings.gradle.kts)) —
@@ -94,7 +94,7 @@ See [slot-contracts.md](./references/slot-contracts.md) for exact method
 signatures and service-file paths.
 
 - **`web-server`:** Implement `WebServer` (see
-  [TemplateWebServer.java](../../../src/main/java/cc/asylum/iridium/component/TemplateWebServer.java)).
+  [TemplateWebServer.java](../../../src/main/java/io/iridium4j/component/TemplateWebServer.java)).
   - `stop()` is a default no-op; implementations only need to stop their HTTP
     listener and release resources. `ShutdownEvent` publication and `EventBus`
     draining are handled separately by `EventBusLifecycle`.
@@ -116,15 +116,15 @@ signatures and service-file paths.
 ## Service Registration & Invariants
 
 - Prefer `@Component` + `BeanPool` resolution for runtime slot implementations.
-  Use `@ServiceProvider` (`cc.asylum.iridium.codegen.ServiceProvider` — **NOT**
-  `@Service`; do not place classes under `cc.asylum.iridium.codegen.*`) or
+  Use `@ServiceProvider` (`io.iridium4j.codegen.ServiceProvider` — **NOT**
+  `@Service`; do not place classes under `io.iridium4j.codegen.*`) or
   `src/main/resources/META-INF/services/<contract>` for true `ServiceLoader`
   SPIs (contributors, processors, or explicit standalone fallbacks with a public
   no-arg constructor).
 - Keep contract interface names unchanged.
 - **`@Internal` visibility fence:** Any class referencing `@Internal` framework
   types (such as `Router` or `WebRegistrar`) **must** live under package
-  `cc.asylum.iridium.*`.
+  `io.iridium4j.*`.
 - Any generated Java class must be `public final` and annotated with
   `@Generated(author = "Iridium")` (`SourceWriter.generatedClass`).
 - **Formatting (`.editorconfig`):** UTF-8, LF, 2-space indent for Java, max
