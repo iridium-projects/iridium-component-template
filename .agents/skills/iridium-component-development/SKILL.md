@@ -23,7 +23,7 @@ default provider. Two declared providers for the same slot fail the app build.
 | `web-server` | `iridium-web-undertow` | `io.iridium4j:iridium-web` | `io.iridium4j.web.webserver.WebServer` |
 | `json` | `iridium-json-avaje` | `io.iridium4j:iridium-serialization` | `io.iridium4j.serialization.json.JsonMapper` |
 | `xml` | `iridium-xml-jackson` | `io.iridium4j:iridium-serialization` | `io.iridium4j.serialization.xml.XMLMapper` |
-| `websocket` | `iridium-netty-websocket` *(opt-in via `iridium-ws`)* | `io.iridium4j:iridium-ws` | `io.iridium4j.ws.server.WebSocketServer`, `io.iridium4j.WebSocket` |
+| `websocket` | `iridium-websocket-netty` *(opt-in via `iridium-ws`)* | `io.iridium4j:iridium-ws` | `io.iridium4j.ws.server.WebSocketServer`, `io.iridium4j.WebSocket` |
 
 Default providers are activated dynamically by `requires=<slot>` declared in
 `META-INF/iridium/module.properties` (`iridium-web` -> `web-server`,
