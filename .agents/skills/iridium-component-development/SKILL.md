@@ -53,20 +53,27 @@ iridiumComponent {
 - **Never hand-edit** `META-INF/iridium/component.properties`;
   `generateIridiumDescriptor` writes it into `build/generated/iridium-descriptor`.
 - Convention plugins:
-  - `iridium.java` — Java 25 toolchain, UTF-8, `-parameters`, Lombok.
+  - `iridium.java` — Java 25 toolchain, UTF-8, `-parameters`, Lombok, and
+    `-Airidium.codegen.module=${project.group}:${project.path}:${project.name}`
+    (also added by `io.iridium4j.component`).
   - `iridium.publish` — group `io.iridium4j`, `-PreleaseVersion`, `sourcesJar`,
     `pushLocal` alias for `publishToMavenLocal`.
   - `iridium.test` — JUnit Jupiter, Mockito, JaCoCo XML reports, root `covered`.
   - `iridium.settings` (in [settings.gradle.kts](../../../settings.gradle.kts)) —
-    `iridiumLibs` catalog and `mavenLocal()` unless `-Piridium.local=false` or `CI=true`.
+    `iridiumLibs` catalog, `repositoriesMode` convention (`PREFER_SETTINGS`),
+    deferred fallback repository registration in `settingsEvaluated`, and
+    `mavenLocal()` scoped to `io.iridium4j` / `iridium` (plus optional
+    `-Piridium.local.groups=...`) unless `-Piridium.local=false` or `CI=true`.
+    (`pluginManagement` `mavenLocal()` in `settings.gradle.kts` is similarly
+    scoped to `io.iridium4j` / `iridium`.)
 
 ## DI & Configuration Guidelines
 
 - **Constructor DI + `@ConfigurationProperties`:** Annotate runtime
   implementations with `@Component` and inject typed
-  `@ConfigurationProperties("iridium.<area>")` records (using `@Default`,
-  `@Nullable`, and compact-constructor invariants such as clamping minimums)
-  alongside any collaborator beans.
+  `@ConfigurationProperties("iridium.<area>")` classes/records (using `@Default`,
+  `@Nullable`, `@Inject` when multiple constructors exist, and constructor
+  invariants such as clamping minimums) alongside any collaborator beans.
 - **No manual config lookups:** Do **not** call `ConfigLookup` or `Config.*`
   directly in components. Do **not** write static helper methods that accept a
   config object on every call (e.g., `Helper.resolve(arg, config)`), and do
@@ -98,20 +105,27 @@ signatures and service-file paths.
   - `stop()` is a default no-op; implementations only need to stop their HTTP
     listener and release resources. `ShutdownEvent` publication and `EventBus`
     draining are handled separately by `EventBusLifecycle`.
-  - Respect `@Blocking` and `iridium.server.offload-all` (injected via
-    `@ConfigurationProperties`) when deciding whether to offload handlers off
-    the IO thread.
+  - Respect `@Blocking`, `iridium.server.offload-all`, and `WebServerConfig`
+    request limits/timeouts (header/body/connection limits and
+    parse/read/write/idle/shutdown timeouts) injected via `@ConfigurationProperties`.
+  - Preserve multi-value response headers (`Response#headerMap()`) and override
+    the 6-arg `exchange(baseUrl, method, path, headers, contentType, body)`
+    overload when sending custom request headers.
   - **Virtual-thread buffer pitfall:** Do not rely on unbounded thread-local
     direct-buffer caches (e.g., Undertow's default `DefaultByteBufferPool`
     thread-local cache leaks direct memory across ephemeral virtual threads).
 - **`json` / `xml`:** Implement `JsonMapper` or `XMLMapper` (extending
-  `ObjectMapper`, returning `Result<..., Exception>`). If your serializer
+  `ObjectMapper`, returning `Result<..., Exception>`, honoring generic
+  `java.lang.reflect.Type` targets on `SerializationType`). If your serializer
   generates adapters or targets at compile time, implement
   `SerializationContributor`, set `mirrorProcessor.set(true)`, and add any
   external generator APT via `processors.add(...)`.
 - **`websocket`:** Implement `WebSocketServer` and `WebSocket` as `@Component`
   beans injecting `WebSocketConfig` (and `WebSocketEndpointResolver` on the
-  client).
+  client). Enforce `WebSocketConfig#isOriginAllowed(String)` and
+  `WebSocketHandler#beforeHandshake(WebSocketHandshake)` before completing the
+  HTTP upgrade, and expose read-only `WebSocketHandshake` metadata via
+  `WebSocketConnection#handshake()`.
 
 ## Service Registration & Invariants
 

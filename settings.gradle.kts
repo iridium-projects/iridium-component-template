@@ -1,6 +1,11 @@
 pluginManagement {
     repositories {
-        mavenLocal()
+        mavenLocal {
+            mavenContent {
+                includeGroupAndSubgroups("io.iridium4j")
+                includeGroupAndSubgroups("iridium")
+            }
+        }
         mavenCentral()
         gradlePluginPortal()
     }

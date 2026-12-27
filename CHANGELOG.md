@@ -27,3 +27,6 @@ and this project uses **Feature-driven Calendar Versioning** (`YY.RELEASE.PATCH`
 ### Fixed
 
 ### Security
+
+- Scoped `pluginManagement` `mavenLocal()` resolution in `settings.gradle.kts` to `io.iridium4j` and `iridium` groups (`INFO-02`).
+- Synced the bundled `.agents/skills/iridium-component-development/` AI skill and `slot-contracts.md` with updated `WebServer` / `WebServerConfig`, `ObjectMapper` generic `Type` overloads, WebSocket handshake/origin contracts, and `iridium.settings` repository scoping.
