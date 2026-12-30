@@ -30,11 +30,7 @@ Default providers are activated dynamically by `requires=<slot>` declared in
 `iridium-serialization` -> `json,xml`, `iridium-ws` -> `websocket`) or in
 extension/component descriptors.
 
-All components also automatically receive `iridium-platform`, `iridium-core`,
-`iridium-event`, `iridium-config`, `iridium-log` (`api`), and `iridium-codegen`
-(`compileOnly`), plus `iridium-platform`, `iridium-codegen`, `iridium-core`,
-`iridium-event`, `iridium-config`, and the slot framework module on
-`annotationProcessor`.
+All components also automatically receive `iridium-platform`, `iridium-core`, `iridium-event`, `iridium-config`, `iridium-log`, and slot-specific modules (`provides` + `requires`) on `api`, `iridium-codegen` on `compileOnly` & `testCompileOnly`, and `iridium-platform`, `iridium-codegen`, `iridium-core`, `iridium-event`, `iridium-config`, plus slot framework modules and `processors` on `annotationProcessor` and `testAnnotationProcessor` (with self-mirroring and `-Airidium.codegen.scope=test` when `mirrorProcessor = true`).
 
 ## Gradle Configuration (`io.iridium4j.component`)
 
@@ -136,11 +132,8 @@ signatures and service-file paths.
   SPIs (contributors, processors, or explicit standalone fallbacks with a public
   no-arg constructor).
 - Keep contract interface names unchanged.
-- **`@Internal` visibility fence:** Any class referencing `@Internal` framework
-  types (such as `Router` or `WebRegistrar`) **must** live under package
-  `io.iridium4j.*`.
-- Any generated Java class must be `public final` and annotated with
-  `@Generated(author = "Iridium")` (`SourceWriter.generatedClass`).
+- **`@Internal` vs `@Spi`:** Any class referencing `@Internal` framework types (such as `Router` or `WebRegistrar`) **must** live under package `io.iridium4j.*`. Public extension contracts use `@Spi` (`io.iridium4j.core.annotation.Spi`). Use `@DefaultBean` for fallback beans that applications may override.
+- Any generated Java class must be `public final` and annotated with deterministic `@Generated(author = ...)` (`SourceWriter.writeJava(processing, ...)`, which omits `date` unless `-Airidium.codegen.timestamps=true`). When authoring contributors or processors, prefer `AggregatingProcessor`, `IsolatingTypeProcessor`, `MergedAnnotations`, and `CompilationTester`.
 - **Formatting (`.editorconfig`):** UTF-8, LF, 2-space indent for Java, max
   line length 160.
 - **ArchUnit:** Add an `ArchitectureTest` in `src/test/java/...` forbidding
